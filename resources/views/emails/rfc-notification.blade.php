@@ -1,49 +1,46 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>{{ $subject ?? 'Notifikasi SI-RFC' }}</title>
-</head>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="background: linear-gradient(135deg, #0757a8 0%, #0a4d8c 100%); color: white; padding: 30px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="margin: 0; font-size: 24px;">{{ config('app.name') }}</h1>
-        <p style="margin: 5px 0 0; opacity: 0.9;">Sistem Informasi Request for Change</p>
-    </div>
-    
-    <div style="background: white; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
-        <h2 style="color: #0757a8; margin-top: 0;">{{ $title }}</h2>
-        
-        <p>Halo <strong>{{ $recipientName }}</strong>,</p>
-        
-        <p>{{ $message }}</p>
-        
-        @if(isset($rfcData))
-        <div style="background: #f8f9fa; border-left: 4px solid #0757a8; padding: 15px; margin: 20px 0;">
-            <strong style="color: #0757a8;">Detail RFC:</strong>
-            <p style="margin: 5px 0;"><strong>Kode:</strong> {{ $rfcData['kode'] }}</p>
-            <p style="margin: 5px 0;"><strong>Status:</strong> {{ $rfcData['status'] }}</p>
-            <p style="margin: 5px 0;"><strong>Urgensi:</strong> {{ $rfcData['urgensi'] }}</p>
-            @if(isset($rfcData['target_sla']))
-            <p style="margin: 5px 0;"><strong>Target SLA:</strong> {{ $rfcData['target_sla'] }}</p>
-            @endif
-        </div>
-        @endif
-        
-        @if(isset($actionUrl))
-        <div style="text-align: center; margin: 30px 0;">
-            <a href="{{ $actionUrl }}" style="background: #0757a8; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: 600;">
-                {{ $actionText ?? 'Lihat Detail RFC' }}
-            </a>
-        </div>
-        @endif
-        
-        <p style="margin-top: 30px; font-size: 14px; color: #666;">
-            Email ini dikirim secara otomatis oleh sistem {{ config('app.name') }}. Jangan balas email ini.
-        </p>
-    </div>
-    
-    <div style="text-align: center; padding: 20px; font-size: 12px; color: #999;">
-        <p>&copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.</p>
-    </div>
-</body>
-</html>
+@extends('emails.layout')
+
+@section('konten')
+<p>Yth. <strong>{{ $recipientName }}</strong>,</p>
+<p>{{ $bodyMessage }}</p>
+
+@if(!empty($rfcData))
+<div class="info-box">
+  <table>
+    @if(!empty($rfcData['kode']))
+    <tr><td>Kode RFC</td><td><strong>{{ $rfcData['kode'] }}</strong></td></tr>
+    @endif
+    @if(!empty($rfcData['opd']))
+    <tr><td>OPD</td><td>{{ $rfcData['opd'] }}</td></tr>
+    @endif
+    @if(!empty($rfcData['kategori']))
+    <tr><td>Kategori</td><td>{{ $rfcData['kategori'] }}</td></tr>
+    @endif
+    @if(!empty($rfcData['status']))
+    <tr><td>Status Terkini</td><td>{{ $rfcData['status'] }}</td></tr>
+    @endif
+    @if(!empty($rfcData['urgensi']))
+    <tr><td>Urgensi</td><td>{{ $rfcData['urgensi'] }}</td></tr>
+    @endif
+    @if(!empty($rfcData['target_sla']))
+    <tr><td>Target SLA</td><td>{{ $rfcData['target_sla'] }}</td></tr>
+    @endif
+    @if(!empty($rfcData['tanggal']))
+    <tr><td>Tanggal Pembaruan</td><td>{{ $rfcData['tanggal'] }}</td></tr>
+    @endif
+  </table>
+</div>
+@endif
+
+@if(!empty($rfcData['catatan']))
+<div style="background: #FFFBEB; border: 1px solid #FDE68A; border-left: 4px solid #F59E0B; border-radius: 6px; padding: 14px 16px; margin: 16px 0;">
+  <div style="font-size: 12px; font-weight: 700; color: #B45309; margin-bottom: 4px;">Catatan</div>
+  <div style="font-size: 13px; color: #78350F; line-height: 1.6;">{{ $rfcData['catatan'] }}</div>
+</div>
+@endif
+
+@if(!empty($actionUrl))
+<p>Silakan buka halaman permohonan untuk melihat detail dan tindak lanjut.</p>
+<p><a href="{{ $actionUrl }}" class="btn">{{ $actionText ?? 'Buka Workspace RFC' }}</a></p>
+@endif
+@endsection

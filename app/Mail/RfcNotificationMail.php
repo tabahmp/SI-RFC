@@ -12,7 +12,7 @@ class RfcNotificationMail extends Mailable
     
     public $subject;
     public $title;
-    public $message;
+    public $bodyMessage;
     public $recipientName;
     public $rfcData;
     public $actionUrl;
@@ -27,7 +27,7 @@ class RfcNotificationMail extends Mailable
         ?string $actionText = null
     ) {
         $this->title = $title;
-        $this->message = $message;
+        $this->bodyMessage = $message;
         $this->recipientName = $recipientName;
         $this->rfcData = $rfcData;
         $this->actionUrl = $actionUrl;
@@ -41,7 +41,7 @@ class RfcNotificationMail extends Mailable
             ->view('emails.rfc-notification')
             ->with([
                 'title' => $this->title,
-                'message' => $this->message,
+                'bodyMessage' => $this->bodyMessage,
                 'recipientName' => $this->recipientName,
                 'rfcData' => $this->rfcData,
                 'actionUrl' => $this->actionUrl,
