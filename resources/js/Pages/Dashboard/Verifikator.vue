@@ -94,7 +94,15 @@
               <!-- Title & subtitle -->
               <div class="space-y-2.5">
                 <h3 class="text-2xl font-extrabold text-white tracking-tight leading-snug">
-                  {{ slaKritis.length }} tiket mendekati batas
+                  <template v-if="slaOverdue.length > 0 && slaMendekati.length > 0">
+                    {{ slaKritis.length }} tiket perlu perhatian SLA
+                  </template>
+                  <template v-else-if="slaOverdue.length > 0">
+                    {{ slaOverdue.length }} tiket melewati batas SLA
+                  </template>
+                  <template v-else>
+                    {{ slaMendekati.length }} tiket mendekati batas
+                  </template>
                 </h3>
                 <p class="text-sm text-blue-100/80 leading-relaxed">
                   Prioritaskan tiket P1 agar kepatuhan target tanggap tetap terjaga.
@@ -102,38 +110,53 @@
               </div>
             </div>
 
-            <!-- Inner Terdekat Box -->
-            <Link
-              v-if="slaKritis.length > 0"
-              :href="`/rfc/${slaKritis[0].kode_pelacakan}/workspace`"
-              class="block p-4 rounded-2xl transition-colors space-y-2.5"
-              :class="isTerdekatOverdue
-                ? 'bg-red-500/15 hover:bg-red-500/25 border border-red-400/40'
-                : 'bg-white/10 hover:bg-white/15'"
-            >
-              <div
-                class="text-xs font-medium"
-                :class="isTerdekatOverdue ? 'text-red-200' : 'text-blue-100/75'"
+            <!-- Inner Boxes: Semua Tiket Terlampaui + Mendekati Batas (Scrollable tanpa scrollbar) -->
+            <div v-if="slaKritis.length > 0" class="space-y-3 max-h-[290px] overflow-y-auto sla-scroll-hidden">
+              <!-- Daftar Tiket Terlampaui (Overdue) -->
+              <Link
+                v-for="item in slaOverdue"
+                :key="'overdue-' + item.id"
+                :href="`/rfc/${item.kode_pelacakan}/workspace`"
+                class="block p-4 rounded-2xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 transition-colors space-y-2"
               >
-                {{ isTerdekatOverdue ? 'Terdekat · Melewati Batas' : 'Terdekat' }}
-              </div>
-              <div class="text-base font-extrabold text-white tracking-wide">
-                {{ slaKritis[0].kode_pelacakan }}
-              </div>
-              <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
-                <div
-                  class="h-full rounded-full transition-all duration-700"
-                  :class="isTerdekatOverdue ? 'bg-red-500' : 'bg-[#FACC15]'"
-                  :style="{ width: `${terdekatSlaProgress}%` }"
-                ></div>
-              </div>
-              <div
-                class="text-xs tabular-nums"
-                :class="isTerdekatOverdue ? 'text-red-200 font-semibold' : 'text-blue-100/80 font-medium'"
+                <div class="flex items-center justify-between gap-2 text-xs font-medium text-red-200">
+                  <span>Terlampaui · Melewati Batas</span>
+                </div>
+                <div class="text-base font-extrabold text-white tracking-wide">
+                  {{ item.kode_pelacakan }}
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
+                  <div class="h-full rounded-full bg-red-500 w-full"></div>
+                </div>
+                <div class="text-xs font-semibold text-red-200 tabular-nums">
+                  {{ formatSlaCountdown(item.target_sla) }}
+                </div>
+              </Link>
+
+              <!-- Daftar Tiket Mendekati Batas -->
+              <Link
+                v-for="(item, idx) in slaMendekati"
+                :key="'mendekati-' + item.id"
+                :href="`/rfc/${item.kode_pelacakan}/workspace`"
+                class="block p-4 rounded-2xl bg-white/10 hover:bg-white/15 transition-colors space-y-2"
               >
-                {{ terdekatSlaCountdown }}
-              </div>
-            </Link>
+                <div class="flex items-center justify-between gap-2 text-xs font-medium text-blue-100/75">
+                  <span>{{ idx === 0 ? 'Terdekat' : 'Mendekati Batas' }}</span>
+                </div>
+                <div class="text-base font-extrabold text-white tracking-wide">
+                  {{ item.kode_pelacakan }}
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    class="h-full rounded-full bg-[#FACC15] transition-all duration-700"
+                    :style="{ width: `${getSlaProgress(item)}%` }"
+                  ></div>
+                </div>
+                <div class="text-xs font-medium text-blue-100/80 tabular-nums">
+                  {{ formatSlaCountdown(item.target_sla) }}
+                </div>
+              </Link>
+            </div>
 
             <div
               v-else
@@ -368,16 +391,19 @@ const SLA_WINDOW_HOURS = {
   rendah: 120,
 }
 
-const isTerdekatOverdue = computed(() => {
-  const terdekat = props.slaKritis[0]
-  if (!terdekat?.target_sla) return false
-  return new Date(terdekat.target_sla).getTime() <= nowTick.value
-})
+const slaOverdue = computed(() =>
+  props.slaKritis.filter(r => r?.target_sla && new Date(r.target_sla).getTime() <= nowTick.value)
+)
 
-const terdekatSlaCountdown = computed(() => {
-  const terdekat = props.slaKritis[0]
-  if (!terdekat?.target_sla) return 'Tidak ada SLA'
-  const diffMs = new Date(terdekat.target_sla).getTime() - nowTick.value
+const slaMendekati = computed(() =>
+  props.slaKritis.filter(r => r?.target_sla && new Date(r.target_sla).getTime() > nowTick.value)
+)
+
+const isTerdekatOverdue = computed(() => slaOverdue.value.length > 0)
+
+function formatSlaCountdown(targetSla) {
+  if (!targetSla) return 'Tidak ada SLA'
+  const diffMs = new Date(targetSla).getTime() - nowTick.value
   const pad = n => String(n).padStart(2, '0')
   const formatHms = (ms) => {
     const totalSec = Math.floor(Math.abs(ms) / 1000)
@@ -388,18 +414,17 @@ const terdekatSlaCountdown = computed(() => {
   }
   if (diffMs <= 0) return `Terlampaui ${formatHms(diffMs)}`
   return `${formatHms(diffMs)} tersisa`
-})
+}
 
-const terdekatSlaProgress = computed(() => {
-  const terdekat = props.slaKritis[0]
-  if (!terdekat?.target_sla) return 0
-  const targetMs = new Date(terdekat.target_sla).getTime()
+function getSlaProgress(item) {
+  if (!item?.target_sla) return 0
+  const targetMs = new Date(item.target_sla).getTime()
   const remainingMs = targetMs - nowTick.value
   if (remainingMs <= 0) return 100
-  const totalWindowMs = (SLA_WINDOW_HOURS[terdekat.urgensi] ?? 24) * 3_600_000
+  const totalWindowMs = (SLA_WINDOW_HOURS[item.urgensi] ?? 24) * 3_600_000
   const elapsedPct = ((totalWindowMs - remainingMs) / totalWindowMs) * 100
   return Math.min(100, Math.max(8, Math.round(elapsedPct)))
-})
+}
 
 // ── Filtered list ─────────────────────────────────────────────────────────────
 const filteredAntrean = computed(() => {
@@ -463,3 +488,13 @@ function getBorderByUrgensi(urgensi) {
   }[urgensi] ?? 'border-slate-200 bg-slate-50/50'
 }
 </script>
+
+<style scoped>
+.sla-scroll-hidden {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.sla-scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+</style>

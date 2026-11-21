@@ -29,7 +29,14 @@ onUnmounted(() => clearInterval(interval))
 
 const label = computed(() => {
   if (!props.targetSla) return 'Tidak ada SLA'
-  if (sisaMs.value < 0) return 'SLA Terlampaui'
+  if (sisaMs.value < 0) {
+    const lewatMenit = Math.floor(Math.abs(sisaMs.value) / 60_000)
+    const jam = Math.floor(lewatMenit / 60)
+    const mnt = lewatMenit % 60
+    if (jam > 48) return `Terlampaui ${Math.floor(jam / 24)} hari`
+    if (jam > 0) return `Terlampaui ${jam} jam ${mnt} mnt`
+    return `Terlampaui ${mnt} mnt`
+  }
   const totalMenit = Math.floor(sisaMs.value / 60_000)
   const jam  = Math.floor(totalMenit / 60)
   const mnt  = totalMenit % 60
