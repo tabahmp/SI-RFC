@@ -158,9 +158,9 @@
           </div>
 
           <!-- Email Dinas -->
-          <div>
+          <div class="min-w-0">
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">Email Kedinasan</div>
-            <div class="text-slate-900 font-medium">{{ rfc.email_dinas || '-' }}</div>
+            <div class="text-slate-900 font-medium break-all">{{ rfc.email_dinas || '-' }}</div>
           </div>
 
           <!-- Tanggal Permohonan -->
@@ -188,9 +188,9 @@
           </div>
 
           <!-- Alamat Aplikasi -->
-          <div>
+          <div class="min-w-0">
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">Alamat URL Aplikasi</div>
-            <div class="text-slate-900 font-medium truncate">{{ rfc.alamat_aplikasi || '-' }}</div>
+            <div class="text-slate-900 font-medium break-all">{{ rfc.alamat_aplikasi || '-' }}</div>
           </div>
 
           <!-- Deskripsi Perubahan -->
@@ -327,9 +327,26 @@
                 class="max-h-14 max-w-[140px] object-contain"
               />
               <div v-else-if="rfc.persetujuan" class="text-center">
-                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0757a8] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                <span
+                  v-if="rfc.persetujuan.keputusan === 'ditolak' || rfc.status_terkini === 'ditolak_pimpinan'"
+                  class="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200"
+                >
+                  <Icon icon="lucide:x-circle" class="w-3.5 h-3.5" />
+                  <span>Ditolak Pimpinan</span>
+                </span>
+                <span
+                  v-else-if="rfc.persetujuan.keputusan === 'ditunda' || rfc.status_terkini === 'ditunda'"
+                  class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
+                >
+                  <Icon icon="lucide:clock" class="w-3.5 h-3.5" />
+                  <span>Ditunda Pimpinan</span>
+                </span>
+                <span
+                  v-else
+                  class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0757a8] bg-blue-50 px-2 py-0.5 rounded border border-blue-200"
+                >
                   <Icon icon="lucide:check-circle" class="w-3.5 h-3.5" />
-                  <span>Disahkan Pimpinan</span>
+                  <span>Disetujui Pimpinan</span>
                 </span>
               </div>
               <div v-else class="text-slate-400 text-xs italic flex items-center gap-1">
