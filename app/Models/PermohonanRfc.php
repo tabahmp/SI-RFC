@@ -103,7 +103,7 @@ class PermohonanRfc extends Model
 
     public function eksekusiAktif(): HasOne
     {
-        return $this->hasOne(EksekusiRfc::class, 'rfc_id')->latestOfMany('dimulai_pada');
+        return $this->hasOne(EksekusiRfc::class, 'rfc_id')->latestOfMany('id');
     }
 
     public function dokumenBast(): HasOne

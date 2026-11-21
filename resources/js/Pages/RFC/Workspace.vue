@@ -124,7 +124,7 @@
                 <!-- 4. NIP Pemohon -->
                 <div>
                   <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">NIP PEMOHON</div>
-                  <div class="text-slate-900 font-semibold font-mono">{{ rfc.nip || '-' }}</div>
+                  <div class="text-slate-900 font-semibold">{{ rfc.nip || '-' }}</div>
                 </div>
 
                 <!-- 5. Nomor Whatsapp / Kontak -->
@@ -134,9 +134,9 @@
                 </div>
 
                 <!-- 6. Email Kedinasan -->
-                <div>
+                <div class="min-w-0">
                   <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">EMAIL KEDINASAN</div>
-                  <div class="text-slate-900 font-medium">{{ rfc.email_dinas || '-' }}</div>
+                  <div class="text-slate-900 font-medium break-all">{{ rfc.email_dinas || '-' }}</div>
                 </div>
 
                 <!-- 7. Tanggal Permohonan -->
@@ -164,9 +164,9 @@
                 </div>
 
                 <!-- 11. Alamat URL Aplikasi -->
-                <div>
+                <div class="min-w-0">
                   <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">ALAMAT URL APLIKASI</div>
-                  <div class="text-slate-900 font-medium font-mono truncate">
+                  <div class="text-slate-900 font-medium break-all">
                     <a v-if="rfc.alamat_aplikasi" :href="rfc.alamat_aplikasi" target="_blank" class="text-[#0757a8] hover:underline">{{ rfc.alamat_aplikasi }}</a>
                     <span v-else>-</span>
                   </div>
@@ -191,7 +191,7 @@
                 <!-- 14. Rincian Perubahan yang Diajukan (Box) -->
                 <div class="md:col-span-2">
                   <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">RINCIAN PERUBAHAN YANG DIAJUKAN</div>
-                  <div class="text-slate-800 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100 whitespace-pre-wrap font-mono text-xs">
+                  <div class="text-slate-800 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100 whitespace-pre-wrap">
                     {{ rfc.rincian_perubahan || '-' }}
                   </div>
                 </div>
@@ -307,9 +307,26 @@
                       class="max-h-12 max-w-[130px] object-contain"
                     />
                     <div v-else-if="rfc.persetujuan" class="text-center">
-                      <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0757A8] bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
+                      <span
+                        v-if="rfc.persetujuan.keputusan === 'ditolak' || rfc.status_terkini === 'ditolak_pimpinan'"
+                        class="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-50 px-2.5 py-1 rounded-lg border border-red-200"
+                      >
+                        <Icon icon="lucide:x-circle" class="w-3.5 h-3.5" />
+                        <span>Ditolak Pimpinan</span>
+                      </span>
+                      <span
+                        v-else-if="rfc.persetujuan.keputusan === 'ditunda' || rfc.status_terkini === 'ditunda'"
+                        class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200"
+                      >
+                        <Icon icon="lucide:clock" class="w-3.5 h-3.5" />
+                        <span>Ditunda Pimpinan</span>
+                      </span>
+                      <span
+                        v-else
+                        class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0757A8] bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200"
+                      >
                         <Icon icon="lucide:check-circle" class="w-3.5 h-3.5" />
-                        <span>Disahkan Pimpinan</span>
+                        <span>Disetujui Pimpinan</span>
                       </span>
                     </div>
                     <div v-else class="text-slate-400 text-xs italic flex items-center gap-1.5">
@@ -476,13 +493,15 @@
               <form v-if="izin.bisa_telaah" @submit.prevent="submitVerifikasi" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Penilaian Dampak <span class="text-red-500">*</span></label>
-                    <select v-model="formVerif.dampak" required
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Penilaian Kriteria Risiko <span class="text-red-500">*</span></label>
+                    <select v-model="formVerif.kriteria_risiko" required
                       class="w-full text-xs px-3 py-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0757A8]/20 focus:border-[#0757A8] outline-none">
-                      <option value="" disabled>Pilih dampak...</option>
-                      <option value="tinggi">Tinggi - Memengaruhi layanan publik provinsi</option>
-                      <option value="sedang">Sedang - Memengaruhi beberapa unit kerja</option>
-                      <option value="rendah">Rendah - Lingkup internal terbatas</option>
+                      <option value="" disabled>Pilih kriteria risiko...</option>
+                      <option value="malapetaka">Malapetaka - Lumpuhnya layanan utama / insiden fatal</option>
+                      <option value="sangat_berat">Sangat Berat - Gangguan besar pada layanan publik</option>
+                      <option value="berat">Berat - Memengaruhi beberapa layanan / unit kerja</option>
+                      <option value="agak_berat">Agak Berat - Dampak terbatas dan dapat dikendalikan</option>
+                      <option value="tidak_berat">Tidak Berat - Risiko minimal / perubahan minor</option>
                     </select>
                   </div>
                   <div>
@@ -596,10 +615,21 @@
                 </div>
 
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Catatan / Arahan Pimpinan</label>
-                  <textarea v-model="formPimpinan.catatan_keputusan" rows="3"
-                    placeholder="Instruksi khusus pelaksanaan atau alasan keputusan..."
-                    class="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0757A8]/20 outline-none" />
+                  <label class="block text-xs font-bold text-slate-700 mb-1">
+                    Catatan / Arahan Pimpinan
+                    <span v-if="formPimpinan.keputusan !== 'disetujui'" class="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    v-model="formPimpinan.catatan_keputusan"
+                    rows="3"
+                    :required="formPimpinan.keputusan !== 'disetujui'"
+                    :placeholder="formPimpinan.keputusan === 'ditolak'
+                      ? 'Tuliskan alasan penolakan permohonan (wajib diisi)...'
+                      : formPimpinan.keputusan === 'ditunda'
+                        ? 'Tuliskan alasan penundaan permohonan (wajib diisi)...'
+                        : 'Instruksi khusus pelaksanaan (opsional)...'"
+                    class="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0757A8]/20 outline-none"
+                  />
                 </div>
 
                 <div>
@@ -619,6 +649,7 @@
               <div v-else class="p-5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 text-center">
                 <Icon icon="lucide:lock" class="w-6 h-6 mx-auto mb-1.5 text-slate-400" />
                 <p v-if="rfc.status_terkini === 'menunggu_persetujuan'">Hanya akun dengan peran Pimpinan yang dapat memberikan keputusan pada tahap ini.</p>
+                <p v-else-if="rfc.status_terkini === 'ditolak_pimpinan'" class="text-red-700 font-semibold">Permohonan ini telah ditolak oleh Pimpinan.</p>
                 <p v-else class="text-emerald-800 font-semibold">Keputusan otorisasi pimpinan telah selesai disahkan.</p>
               </div>
             </div>
@@ -858,7 +889,7 @@ const activeTab = ref(urlTab || tabFromStatus(props.rfc?.status_terkini ?? 'info
 const formVerif = reactive({
   rekomendasi: 'lanjut_pimpinan',
   catatan_verifikasi: '',
-  dampak: '',
+  kriteria_risiko: '',
   urgensi_penilaian: '',
   catatan_revisi_spesifik: '',
 })
@@ -946,10 +977,13 @@ watch([formVerif, formPimpinan, formEksekusi, formBast], () => {
 }, { deep: true })
 
 onMounted(async () => {
+  loadWorkspaceDraft()
+  if (!formVerif.kriteria_risiko && props.rfc?.kriteria_risiko) {
+    formVerif.kriteria_risiko = props.rfc.kriteria_risiko
+  }
   if (!formVerif.urgensi_penilaian && props.rfc?.urgensi) {
     formVerif.urgensi_penilaian = props.rfc.urgensi
   }
-  loadWorkspaceDraft()
 
   try {
     const res = await axios.get('/api/teknisi-list')
@@ -977,15 +1011,16 @@ async function submitVerifikasi() {
   isSubmitting.value = true
   try {
     await axios.post(`/rfc/${props.rfc.id}/telaah`, {
-      rekomendasi:    formVerif.rekomendasi,
-      catatan_revisi: formVerif.catatan_verifikasi,
+      kriteria_risiko:   formVerif.kriteria_risiko,
+      urgensi_penilaian: formVerif.urgensi_penilaian,
+      rekomendasi:       formVerif.rekomendasi,
+      catatan_revisi:    formVerif.catatan_verifikasi,
     })
     showAlert('Keputusan verifikasi berhasil disimpan.', 'success')
     clearWorkspaceDraft('formVerif')
     setTimeout(() => router.reload(), 1200)
   } catch (err) {
     showAlert(err.response?.data?.message || 'Gagal menyimpan verifikasi.', 'error')
-  } finally {
     isSubmitting.value = false
   }
 }
@@ -1005,7 +1040,6 @@ async function submitKeputusan() {
     setTimeout(() => router.reload(), 1200)
   } catch (err) {
     showAlert(err.response?.data?.message || 'Gagal menyimpan keputusan.', 'error')
-  } finally {
     isSubmitting.value = false
   }
 }
@@ -1057,15 +1091,30 @@ async function submitBast() {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+const JENIS_LABEL_MAP = {
+  permintaan_baru: 'Permintaan Baru',
+  peningkatan_sistem: 'Peningkatan Sistem',
+  perbaikan_sistem: 'Perbaikan Sistem',
+}
+
 function formatJenisPerubahan(jenis) {
   if (!jenis) return '-'
-  if (Array.isArray(jenis)) return jenis.join(', ')
-  try {
-    const parsed = JSON.parse(jenis)
-    return Array.isArray(parsed) ? parsed.join(', ') : parsed
-  } catch {
-    return String(jenis)
+  let list = jenis
+  if (!Array.isArray(list)) {
+    try {
+      const parsed = JSON.parse(list)
+      list = Array.isArray(parsed) ? parsed : [parsed]
+    } catch {
+      list = [list]
+    }
   }
+  const formatted = list
+    .filter(Boolean)
+    .map(v => {
+      const key = String(v).trim()
+      return JENIS_LABEL_MAP[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+    })
+  return formatted.length ? formatted.join(', ') : '-'
 }
 
 function showAlert(msg, type = 'success') {

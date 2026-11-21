@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
+use App\Services\SlaNotificationService;
 use Illuminate\Http\Request;
 
 class NotifikasiController extends Controller
 {
     public function index()
     {
+        SlaNotificationService::checkAndNotify();
+
         $pengguna = auth()->user();
 
         $notifikasi = Notifikasi::where('pengguna_id', $pengguna->id)

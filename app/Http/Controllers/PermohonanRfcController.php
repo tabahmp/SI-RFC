@@ -197,6 +197,7 @@ class PermohonanRfcController extends Controller
             'countMenunggu'      => $menunggu->count(),
             'tiketDitunda'       => $ditunda,
             'countDitunda'       => $ditunda->count(),
+            'countDitolak'       => PermohonanRfc::where('status_terkini', 'ditolak_pimpinan')->count(),
             'riwayatKeputusan'   => $riwayatKeputusan,
             'distribusiKategori' => $distribusiKategori,
             'statistik'          => $this->statistikBulanIni(),
@@ -781,7 +782,10 @@ class PermohonanRfcController extends Controller
 
         $this->kirimNotifikasiRfcDiajukan($rfc);
 
-        return response()->json(['message' => 'RFC berhasil diajukan ke verifikator.']);
+        return response()->json([
+            'message'        => 'RFC berhasil diajukan ke verifikator.',
+            'kode_pelacakan' => $rfc->kode_pelacakan,
+        ]);
     }
 
     // -----------------------------------------------------------------------
@@ -863,8 +867,15 @@ class PermohonanRfcController extends Controller
         }
 
         $validated = $request->validate([
-            'rekomendasi'    => ['required', 'in:lanjut_pimpinan,perlu_revisi,tolak'],
-            'catatan_revisi' => ['required_unless:rekomendasi,lanjut_pimpinan', 'nullable', 'string'],
+            'kriteria_risiko'   => ['required', 'in:malapetaka,sangat_berat,berat,agak_berat,tidak_berat'],
+            'urgensi_penilaian' => ['required', 'in:kritis,tinggi,sedang,rendah'],
+            'rekomendasi'       => ['required', 'in:lanjut_pimpinan,perlu_revisi,tolak'],
+            'catatan_revisi'    => ['required_unless:rekomendasi,lanjut_pimpinan', 'nullable', 'string'],
+        ], [
+            'kriteria_risiko.required'       => 'Penilaian kriteria risiko wajib dipilih.',
+            'urgensi_penilaian.required'     => 'Penilaian urgensi wajib dipilih.',
+            'rekomendasi.required'           => 'Rekomendasi verifikasi wajib dipilih.',
+            'catatan_revisi.required_unless' => 'Catatan telaah wajib diisi jika meminta revisi atau menolak permohonan.',
         ]);
 
         $statusBaru = match ($validated['rekomendasi']) {
@@ -873,18 +884,30 @@ class PermohonanRfcController extends Controller
             'tolak'           => 'ditolak_verifikator',
         };
 
+        $risikoLabel = ucwords(str_replace('_', ' ', $validated['kriteria_risiko']));
+        $urgensiLabel = ucfirst($validated['urgensi_penilaian']);
+        $ringkasanPenilaian = "[Risiko: {$risikoLabel} | Urgensi: {$urgensiLabel}]";
+        $catatanIsi = trim((string) ($validated['catatan_revisi'] ?? ''));
+        $catatanLengkap = $catatanIsi !== '' ? "{$ringkasanPenilaian} {$catatanIsi}" : $ringkasanPenilaian;
+
         // Simpan ke tabel revisi_rfc
         RevisiRfc::create([
             'rfc_id'          => $rfc->id,
             'verifikator_id'  => $user->id,
-            'catatan_revisi'  => $validated['catatan_revisi'] ?? 'Tidak ada catatan.',
+            'catatan_revisi'  => $catatanLengkap,
             'status_revisi'   => $statusBaru === 'perlu_revisi' ? 'menunggu_perbaikan' : 'selesai_diperbaiki',
         ]);
 
         $statusLama = $rfc->status_terkini;
-        $updateData = ['status_terkini' => $statusBaru];
+        $rfc->urgensi = $validated['urgensi_penilaian'];
 
-        // Set target SLA jika lanjut ke pimpinan
+        $updateData = [
+            'status_terkini'  => $statusBaru,
+            'kriteria_risiko' => $validated['kriteria_risiko'],
+            'urgensi'         => $validated['urgensi_penilaian'],
+        ];
+
+        // Set target SLA berdasarkan penilaian urgensi verifikator jika lanjut ke pimpinan
         if ($statusBaru === 'menunggu_persetujuan') {
             $updateData['target_sla'] = now()->addHours($rfc->hitungSlaDalamJam());
         }
@@ -897,10 +920,10 @@ class PermohonanRfcController extends Controller
             'ditolak_verifikator'  => 'RFC ditolak pada tahap verifikasi',
         };
 
-        $rfc->tambahHistory($user, $user->nama_lengkap ?: $user->name, 'verifikator', $statusBaru, $keterangan, $validated['catatan_revisi'] ?? null, $statusLama);
+        $rfc->tambahHistory($user, $user->nama_lengkap ?: $user->name, 'verifikator', $statusBaru, $keterangan, $catatanLengkap, $statusLama);
 
-        // Notifikasi
-        $this->kirimNotifikasiPerubahanStatus($rfc, $statusBaru);
+        // Notifikasi & Email ke Pemohon / Pimpinan
+        $this->kirimNotifikasiPerubahanStatus($rfc, $statusBaru, $catatanLengkap);
 
         return response()->json(['message' => 'Telaah verifikator berhasil disimpan.']);
     }
@@ -920,6 +943,11 @@ class PermohonanRfcController extends Controller
             'teknisi_id'          => ['required_if:keputusan,disetujui', 'nullable', 'exists:users,id'],
             'jadwal_tinjau_ulang' => ['required_if:keputusan,ditunda', 'nullable', 'date'],
             'tanda_tangan'        => ['nullable', 'string'],
+        ], [
+            'keputusan.required'              => 'Keputusan pimpinan wajib dipilih.',
+            'catatan_keputusan.required_unless' => 'Catatan / alasan keputusan wajib diisi jika permohonan ditolak atau ditunda.',
+            'teknisi_id.required_if'          => 'Teknisi pelaksana wajib dipilih jika permohonan disetujui.',
+            'jadwal_tinjau_ulang.required_if' => 'Jadwal tinjau ulang wajib diisi jika permohonan ditunda.',
         ]);
 
         $statusBaru = match ($validated['keputusan']) {
@@ -974,7 +1002,7 @@ class PermohonanRfcController extends Controller
 
         $rfc->tambahHistory($user, $user->nama_lengkap ?: $user->name, 'pimpinan', $statusBaru, $keterangan, $validated['catatan_keputusan'] ?? null, $statusLama);
 
-        $this->kirimNotifikasiPerubahanStatus($rfc, $statusBaru);
+        $this->kirimNotifikasiPerubahanStatus($rfc, $statusBaru, $validated['catatan_keputusan'] ?? null);
 
         return response()->json(['message' => 'Keputusan pimpinan berhasil disimpan.']);
     }
@@ -1009,7 +1037,7 @@ class PermohonanRfcController extends Controller
         $rfc->update(['status_terkini' => 'sedang_dikerjakan']);
         $rfc->tambahHistory($user, $user->nama_lengkap ?: $user->name, 'teknisi', 'sedang_dikerjakan', 'Teknisi mulai mengerjakan RFC');
 
-        $this->kirimNotifikasiPerubahanStatus($rfc, 'sedang_dikerjakan');
+        $this->kirimNotifikasiPerubahanStatus($rfc, 'sedang_dikerjakan', $validated['catatan_eksekusi'] ?? null);
 
         return response()->json(['message' => 'Eksekusi RFC dimulai.']);
     }
@@ -1072,7 +1100,8 @@ class PermohonanRfcController extends Controller
         $rfc->update(['status_terkini' => 'selesai']);
         $rfc->tambahHistory($user, $user->nama_lengkap ?: $user->name, 'teknisi', 'selesai', "BAST diterbitkan: {$validated['nomor_dokumen']}", $validated['catatan']);
 
-        $this->kirimNotifikasiPerubahanStatus($rfc, 'selesai');
+        $catatanBast = "Nomor BAST: {$validated['nomor_dokumen']}" . (!empty($validated['catatan']) ? " — {$validated['catatan']}" : '');
+        $this->kirimNotifikasiPerubahanStatus($rfc, 'selesai', $catatanBast);
 
         return response()->json(['message' => 'BAST berhasil diunggah. RFC ditutup sebagai selesai.']);
     }
@@ -1247,7 +1276,7 @@ class PermohonanRfcController extends Controller
             'koordinator_nip'     => '-',
             // Penanggung Jawab (Kabid OPD)
             'tgl_disetujui'       => $rfc->updated_at?->format('d/m/Y') ?? '-',
-            'penanggung_jabatan'  => $rfc->jabatan_penanggung_jawab ?? $rfc->nama_penanggung_jawab ?? '-',
+            'penanggung_jabatan'  => $rfc->opd?->nama_opd ?? '-',
             'ttd_penanggung_path' => $normalizeTtdPath($rfc->tanda_tangan_penanggung_jawab),
             'penanggung_nama'     => $rfc->nama_penanggung_jawab ?? '-',
             'penanggung_nip'      => $rfc->nip_penanggung_jawab ?? '-',
@@ -1601,8 +1630,24 @@ class PermohonanRfcController extends Controller
                 $verifikators = User::whereHas('peran', fn ($q) => $q->where('nama_peran', 'verifikator'))
                                     ->where('status_aktivasi', 'aktif')
                                     ->get();
-                foreach ($verifikators as $v) {
-                    \Mail::to($v->email)->queue(new \App\Mail\RfcDiajukan($rfc, $v));
+                foreach ($verifikators as $idx => $v) {
+                    if ($idx > 0 && config('queue.default') === 'sync') {
+                        sleep(3);
+                    }
+                    try {
+                        \Mail::to($v->email)->queue(new \App\Mail\RfcDiajukan($rfc, $v));
+                    } catch (\Exception $mailEx) {
+                        if (str_contains($mailEx->getMessage(), 'Too many emails') && config('queue.default') === 'sync') {
+                            sleep(4);
+                            try {
+                                \Mail::to($v->email)->queue(new \App\Mail\RfcDiajukan($rfc, $v));
+                                continue;
+                            } catch (\Exception $retryEx) {
+                                $mailEx = $retryEx;
+                            }
+                        }
+                        \Log::warning("Gagal kirim email RFC diajukan ke {$v->email}: " . $mailEx->getMessage());
+                    }
                 }
             }
         } catch (\Exception $e) {
@@ -1610,44 +1655,176 @@ class PermohonanRfcController extends Controller
         }
     }
 
-    private function kirimNotifikasiPerubahanStatus(PermohonanRfc $rfc, string $statusBaru): void
+    private function kirimNotifikasiPerubahanStatus(PermohonanRfc $rfc, string $statusBaru, ?string $catatan = null): void
     {
         try {
-            if (! class_exists(\App\Services\NotifikasiService::class)) return;
-            $service = app(\App\Services\NotifikasiService::class);
-
             $pemohon = $rfc->pengguna;
+            $urlRelatif = "/rfc/{$rfc->kode_pelacakan}/workspace";
+            $urlPenuh = url($urlRelatif);
+            $catatanRingkas = $catatan ? ' Catatan: ' . \Illuminate\Support\Str::limit(trim($catatan), 140) : '';
 
-            switch ($statusBaru) {
-                case 'perlu_revisi':
-                    if ($pemohon) {
-                        $service->kirim($pemohon->id, 'RFC Perlu Revisi', "RFC {$rfc->kode_pelacakan} dikembalikan untuk diperbaiki.", "/rfc/{$rfc->kode_pelacakan}/workspace");
+            $emailJudul = null;
+            $emailPesan = null;
+            $emailAksiTeks = 'Lihat Detail RFC';
+
+            if (class_exists(\App\Services\NotifikasiService::class)) {
+                $service = app(\App\Services\NotifikasiService::class);
+
+                switch ($statusBaru) {
+                    case 'perlu_revisi':
+                        $emailJudul = 'RFC Perlu Revisi';
+                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} dikembalikan oleh Verifikator untuk diperbaiki.";
+                        $emailAksiTeks = 'Perbaiki Permohonan';
+                        if ($pemohon) {
+                            $service->kirim($pemohon->id, $emailJudul, $emailPesan . $catatanRingkas, $urlRelatif);
+                        }
+                        break;
+                    case 'ditolak_verifikator':
+                        $emailJudul = 'RFC Ditolak Verifikator';
+                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} ditolak pada tahap verifikasi.";
+                        if ($pemohon) {
+                            $service->kirim($pemohon->id, $emailJudul, $emailPesan . $catatanRingkas, $urlRelatif);
+                        }
+                        break;
+                    case 'ditolak_pimpinan':
+                        $emailJudul = 'RFC Ditolak Pimpinan';
+                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} ditolak oleh Pimpinan Diskominfo.";
+                        if ($pemohon) {
+                            $service->kirim($pemohon->id, $emailJudul, $emailPesan . $catatanRingkas, $urlRelatif);
+                        }
+                        break;
+                    case 'ditunda':
+                        $emailJudul = 'RFC Ditunda Pimpinan';
+                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} ditunda oleh Pimpinan untuk peninjauan ulang.";
+                        if ($pemohon) {
+                            $service->kirim($pemohon->id, $emailJudul, $emailPesan . $catatanRingkas, $urlRelatif);
+                        }
+                        break;
+                    case 'menunggu_persetujuan':
+                        $emailJudul = 'RFC Lolos Verifikasi & Diteruskan ke Pimpinan';
+                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} telah selesai diverifikasi oleh Verifikator dan kini diteruskan ke Pimpinan untuk tahap persetujuan.";
+                        if ($pemohon) {
+                            $service->kirim($pemohon->id, 'RFC Lolos Verifikasi', $emailPesan, $urlRelatif);
+                        }
+                        $service->kirimKePeran('pimpinan', 'RFC Siap Diputuskan', "RFC {$rfc->kode_pelacakan} telah diverifikasi dan menunggu keputusan Anda.", $urlRelatif);
+                        break;
+                    case 'disetujui':
+                        $emailJudul = 'RFC Disetujui Pimpinan';
+                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} telah disetujui oleh Pimpinan dan diteruskan ke tim teknisi.";
+                        if ($pemohon) {
+                            $service->kirim($pemohon->id, 'RFC Disetujui', $emailPesan, $urlRelatif);
+                        }
+                        $service->kirimKePeran('teknisi', 'Tugas Baru Tersedia', "RFC {$rfc->kode_pelacakan} siap untuk dikerjakan.", $urlRelatif);
+                        break;
+                    case 'sedang_dikerjakan':
+                        $emailJudul = 'RFC Sedang Dikerjakan Teknisi';
+                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} telah mulai dikerjakan oleh tim teknisi Diskominfo Jawa Barat.";
+                        $emailAksiTeks = 'Pantau Progres RFC';
+                        if ($pemohon) {
+                            $service->kirim($pemohon->id, 'RFC Sedang Dikerjakan', $emailPesan . $catatanRingkas, $urlRelatif);
+                        }
+                        break;
+                    case 'selesai':
+                        $emailJudul = 'RFC Selesai & BAST Diterbitkan';
+                        $emailPesan = "Permohonan Anda telah selesai. Permohonan RFC {$rfc->kode_pelacakan} telah berhasil dikerjakan oleh tim teknisi dan dokumen Berita Acara Serah Terima (BAST) telah diterbitkan.";
+                        $emailAksiTeks = 'Lihat & Unduh BAST';
+                        if ($pemohon) {
+                            $service->kirim($pemohon->id, 'RFC Selesai', $emailPesan . $catatanRingkas, $urlRelatif);
+                        }
+                        break;
+                }
+            }
+
+            if (class_exists(\App\Mail\RfcNotificationMail::class)) {
+                $rfc->load(['opd', 'kategori', 'eksekusiAktif.teknisi']);
+                $rfcData = [
+                    'kode'       => $rfc->kode_pelacakan,
+                    'opd'        => $rfc->opd?->nama_opd ?? '-',
+                    'kategori'   => $rfc->kategori?->nama_kategori ?? '-',
+                    'status'     => $rfc->status_terkini_label ?? ucwords(str_replace('_', ' ', $statusBaru)),
+                    'urgensi'    => ucfirst($rfc->urgensi ?? '-'),
+                    'target_sla' => $rfc->target_sla?->format('d/m/Y H:i'),
+                    'tanggal'    => now()->format('d/m/Y H:i'),
+                    'catatan'    => $catatan ? trim($catatan) : null,
+                ];
+
+                $emailTerkirim = 0;
+                $kirimEmail = function (string $to, \App\Mail\RfcNotificationMail $mailable) use (&$emailTerkirim) {
+                    if ($emailTerkirim > 0 && config('queue.default') === 'sync') {
+                        sleep(3);
                     }
-                    break;
-                case 'ditolak_verifikator':
-                    if ($pemohon) {
-                        $service->kirim($pemohon->id, 'RFC Ditolak', "RFC {$rfc->kode_pelacakan} ditolak pada tahap verifikasi.", "/rfc/{$rfc->kode_pelacakan}/workspace");
+                    try {
+                        \Mail::to($to)->queue($mailable);
+                        $emailTerkirim++;
+                    } catch (\Exception $mailEx) {
+                        if (str_contains($mailEx->getMessage(), 'Too many emails') && config('queue.default') === 'sync') {
+                            sleep(4);
+                            try {
+                                \Mail::to($to)->queue($mailable);
+                                $emailTerkirim++;
+                                return;
+                            } catch (\Exception $retryEx) {
+                                $mailEx = $retryEx;
+                            }
+                        }
+                        \Log::warning("Gagal kirim email notifikasi ke {$to}: " . $mailEx->getMessage());
                     }
-                    break;
-                case 'menunggu_persetujuan':
-                    $service->kirimKePeran('pimpinan', 'RFC Siap Diputuskan', "RFC {$rfc->kode_pelacakan} telah diverifikasi dan menunggu keputusan Anda.", "/rfc/{$rfc->kode_pelacakan}/workspace");
-                    break;
-                case 'disetujui':
-                    if ($pemohon) {
-                        $service->kirim($pemohon->id, 'RFC Disetujui', "RFC {$rfc->kode_pelacakan} telah disetujui oleh Pimpinan.", "/rfc/{$rfc->kode_pelacakan}/workspace");
+                };
+
+                // 1. Kirim email ke Pemohon jika tersedia
+                $emailTujuan = $rfc->email_dinas ?: $pemohon?->email;
+                if ($emailJudul && $emailPesan && $emailTujuan) {
+                    $kirimEmail($emailTujuan, new \App\Mail\RfcNotificationMail(
+                        $emailJudul,
+                        $emailPesan,
+                        $rfc->nama_pemohon ?: ($pemohon?->nama_lengkap ?? 'Pemohon'),
+                        $rfcData,
+                        $urlPenuh,
+                        $emailAksiTeks
+                    ));
+                }
+
+                // 2. Kirim email ke Pimpinan saat diteruskan oleh Verifikator
+                if ($statusBaru === 'menunggu_persetujuan') {
+                    $pimpinans = User::whereHas('peran', fn ($q) => $q->where('nama_peran', 'pimpinan'))
+                        ->where('status_aktivasi', 'aktif')
+                        ->get();
+                    foreach ($pimpinans as $p) {
+                        if ($p->email) {
+                            $kirimEmail($p->email, new \App\Mail\RfcNotificationMail(
+                                'RFC Menunggu Keputusan Pimpinan',
+                                "Permohonan RFC {$rfc->kode_pelacakan} dari {$rfc->nama_pemohon} telah diverifikasi dan menunggu keputusan Anda.",
+                                $p->nama_lengkap ?: ($p->name ?: 'Pimpinan'),
+                                $rfcData,
+                                $urlPenuh,
+                                'Tinjau & Beri Keputusan'
+                            ));
+                        }
                     }
-                    $service->kirimKePeran('teknisi', 'Tugas Baru Tersedia', "RFC {$rfc->kode_pelacakan} siap untuk dikerjakan.", "/rfc/{$rfc->kode_pelacakan}/workspace");
-                    break;
-                case 'sedang_dikerjakan':
-                    if ($pemohon) {
-                        $service->kirim($pemohon->id, 'RFC Sedang Dikerjakan', "RFC {$rfc->kode_pelacakan} sedang dalam proses pengerjaan oleh tim teknisi.", "/rfc/{$rfc->kode_pelacakan}/workspace");
+                }
+
+                // 3. Kirim email ke Teknisi yang ditugaskan saat disetujui Pimpinan
+                if ($statusBaru === 'disetujui') {
+                    $teknisiDitugaskan = $rfc->eksekusiAktif?->teknisi;
+                    $daftarTeknisi = $teknisiDitugaskan
+                        ? collect([$teknisiDitugaskan])
+                        : User::whereHas('peran', fn ($q) => $q->where('nama_peran', 'teknisi'))
+                            ->where('status_aktivasi', 'aktif')
+                            ->get();
+
+                    foreach ($daftarTeknisi as $t) {
+                        if ($t->email) {
+                            $kirimEmail($t->email, new \App\Mail\RfcNotificationMail(
+                                'Tugas Baru RFC Tersedia',
+                                "Permohonan RFC {$rfc->kode_pelacakan} telah disetujui oleh Pimpinan dan ditugaskan kepada Anda untuk segera dikerjakan.",
+                                $t->nama_lengkap ?: ($t->name ?: 'Teknisi'),
+                                $rfcData,
+                                $urlPenuh,
+                                'Mulai Pengerjaan RFC'
+                            ));
+                        }
                     }
-                    break;
-                case 'selesai':
-                    if ($pemohon) {
-                        $service->kirim($pemohon->id, 'RFC Selesai', "RFC {$rfc->kode_pelacakan} telah selesai dikerjakan. BAST telah diterbitkan.", "/rfc/{$rfc->kode_pelacakan}/workspace");
-                    }
-                    break;
+                }
             }
         } catch (\Exception $e) {
             \Log::warning('Gagal kirim notifikasi perubahan status: ' . $e->getMessage());

@@ -38,8 +38,8 @@
       ======================================================== -->
       <div v-if="currentView === 'ringkasan'" class="space-y-6">
 
-        <!-- 4 KARTU METRIK UTAMA MONITORING (KHUSUS RINGKASAN) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 5 KARTU METRIK UTAMA MONITORING (KHUSUS RINGKASAN) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <!-- Menunggu Keputusan -->
           <Link
             href="/dashboard/pimpinan?view=keputusan"
@@ -87,6 +87,18 @@
               <Icon icon="lucide:chevron-right" class="w-3 h-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
             </div>
           </Link>
+
+          <!-- Ditolak Pimpinan -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-red-600 uppercase tracking-wide">Ditolak</span>
+              <span class="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                <Icon icon="lucide:x-circle" class="w-4 h-4" />
+              </span>
+            </div>
+            <div class="text-3xl font-black text-red-600 mt-2">{{ countDitolak }}</div>
+            <div class="text-[11px] text-slate-500 mt-1">Ditolak oleh pimpinan</div>
+          </div>
 
           <!-- Total Selesai -->
           <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
@@ -801,6 +813,7 @@ const props = defineProps({
   countMenunggu:      { type: Number, default: 0 },
   tiketDitunda:       { type: Array,  default: () => [] },
   countDitunda:       { type: Number, default: 0 },
+  countDitolak:       { type: Number, default: 0 },
   riwayatKeputusan:   { type: Array,  default: () => [] },
   distribusiKategori: { type: Array,  default: () => [] },
   statistik:          { type: Object, default: null },

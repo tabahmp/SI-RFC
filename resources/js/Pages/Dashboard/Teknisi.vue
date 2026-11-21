@@ -27,69 +27,6 @@
             }}
           </p>
         </div>
-
-        <!-- Tombol Switch View Langsung di Halaman -->
-        <div class="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200 overflow-x-auto">
-          <!-- Ringkasan -->
-          <Link
-            href="/dashboard/teknisi?view=ringkasan"
-            :class="[
-              'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap',
-              currentView === 'ringkasan'
-                ? 'bg-[#0757A8] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            ]"
-          >
-            <Icon icon="lucide:layout-grid" class="w-4 h-4" />
-            <span>Ringkasan</span>
-          </Link>
-
-          <!-- Tugas Saya -->
-          <Link
-            href="/dashboard/teknisi?view=tugas"
-            :class="[
-              'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap',
-              currentView === 'tugas'
-                ? 'bg-[#0757A8] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            ]"
-          >
-            <Icon icon="lucide:code-2" class="w-4 h-4" />
-            <span>Tugas Saya</span>
-            <span
-              v-if="localAntrian.length > 0"
-              :class="[
-                'px-2 py-0.5 rounded-full text-[10px] font-black',
-                currentView === 'tugas' ? 'bg-amber-400 text-amber-950' : 'bg-amber-100 text-amber-800'
-              ]"
-            >
-              {{ localAntrian.length }}
-            </span>
-          </Link>
-
-          <!-- Arsip BAST -->
-          <Link
-            href="/dashboard/teknisi?view=bast"
-            :class="[
-              'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap',
-              currentView === 'bast'
-                ? 'bg-[#0757A8] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            ]"
-          >
-            <Icon icon="lucide:archive" class="w-4 h-4" />
-            <span>Arsip BAST</span>
-            <span
-              v-if="hasilSelesai.length > 0"
-              :class="[
-                'px-2 py-0.5 rounded-full text-[10px] font-black',
-                currentView === 'bast' ? 'bg-emerald-400 text-emerald-950' : 'bg-emerald-100 text-emerald-800'
-              ]"
-            >
-              {{ hasilSelesai.length }}
-            </span>
-          </Link>
-        </div>
       </div>
 
       <!-- Flash Message Berhasil -->

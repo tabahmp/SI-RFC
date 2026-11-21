@@ -10,10 +10,6 @@
         <!-- Header -->
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div class="text-[13px] text-[#64748B] mb-1 flex items-center gap-1.5">
-              <span>Pemohon</span><span>/</span>
-              <span class="text-[#0757A8] font-semibold">Draf</span>
-            </div>
             <h1 class="text-2xl sm:text-[32px] font-bold text-[#0F172A] tracking-tight">Draf permohonan</h1>
             <p class="text-xs sm:text-sm text-[#64748B] mt-1">Lanjutkan pengisian FR-015. Draf belum dikirim ke verifikator.</p>
           </div>
@@ -122,10 +118,6 @@
         <!-- Header -->
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div class="text-[13px] text-[#64748B] mb-1 flex items-center gap-1.5">
-              <span>Pemohon</span><span>/</span>
-              <span class="text-[#0757A8] font-semibold">Permohonan saya</span>
-            </div>
             <h1 class="text-2xl sm:text-[32px] font-bold text-[#0F172A] tracking-tight">Semua permohonan</h1>
             <p class="text-xs sm:text-sm text-[#64748B] mt-1">Cari, saring, dan pantau perjalanan perubahan layanan TI Anda.</p>
           </div>
@@ -255,11 +247,6 @@
             <p class="text-xs sm:text-sm text-[#64748B] mt-0.5">Kelola pengajuan perubahan layanan TI dan pantau posisi penelaahan secara langsung.</p>
           </div>
           <div class="flex items-center gap-2.5">
-            <button type="button" @click="activeView = 'permohonan'"
-              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-xs transition-all">
-              <Icon icon="lucide:list" class="w-4 h-4 text-[#0757A8]" />
-              <span>Lihat Permohonan Saya</span>
-            </button>
             <Link href="/rfc/baru"
               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0757A8] hover:bg-[#063D78] text-white font-bold text-xs shadow-sm transition-all">
               <Icon icon="lucide:plus" class="w-4 h-4" />
@@ -322,11 +309,11 @@
               <h2 class="text-base font-bold text-[#0F172A]">Permohonan terbaru</h2>
               <p class="text-xs text-[#64748B] mt-0.5">Pelacakan status secara langsung</p>
             </div>
-            <button type="button" @click="activeView = 'permohonan'"
+            <Link href="/dashboard/pemohon?view=permohonan"
               class="text-xs font-bold text-[#0757A8] hover:underline flex items-center gap-1">
               <span>Lihat semua {{ totalCount }} permohonan</span>
               <Icon icon="lucide:arrow-right" class="w-4 h-4" />
-            </button>
+            </Link>
           </div>
 
           <div class="overflow-x-auto">
@@ -434,6 +421,32 @@
       v-model="showAktivasiModal"
       :data-akun="dataAkunAktivasi"
     />
+
+    <!-- Modal Tiket Berhasil Dikirim (dari Draf) -->
+    <div v-if="successAjukanModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="tutupSuccessAjukan"></div>
+      <div class="relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center">
+        <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+          <Icon icon="lucide:check-circle-2" class="w-8 h-8 text-[#16834a]" />
+        </div>
+        <h3 class="text-xl font-bold text-slate-900 mb-1">Permohonan Berhasil Dikirim!</h3>
+        <p class="text-slate-500 text-sm mb-4">RFC Anda telah diajukan dan sedang menunggu verifikasi.</p>
+        <div class="bg-slate-50 rounded-xl p-4 mb-6">
+          <p class="text-xs text-slate-500 mb-1">Nomor RFC Anda</p>
+          <p class="text-2xl font-bold font-mono text-[#0757a8] tracking-widest">{{ successAjukanModal.kodePelacakan }}</p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <Link :href="`/rfc/${successAjukanModal.kodePelacakan}/workspace`"
+            class="w-full px-4 py-2.5 rounded-lg bg-[#0757a8] text-white text-sm font-semibold hover:bg-[#065096] transition-colors">
+            Buka Workspace RFC
+          </Link>
+          <button type="button" @click="tutupSuccessAjukan"
+            class="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50 transition-colors cursor-pointer">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
   </AppLayout>
 </template>
 
@@ -571,19 +584,30 @@ async function hapusDraf() {
 }
 
 // -- Modal ajukan draf ---------------------------------------------------------
-const showModalAjukan = ref(false)
-const targetAjukan    = ref(null)
+const showModalAjukan    = ref(false)
+const targetAjukan       = ref(null)
+const successAjukanModal = ref({ show: false, kodePelacakan: '' })
 
 function bukaModalAjukan(d) {
   targetAjukan.value = d
   showModalAjukan.value = true
 }
 
+function tutupSuccessAjukan() {
+  successAjukanModal.value.show = false
+  router.reload({ preserveScroll: true })
+}
+
 async function ajukanDraf() {
   if (!targetAjukan.value) return
+  const draf = targetAjukan.value
   showModalAjukan.value = false
   try {
-    await axios.patch(`/rfc/${targetAjukan.value.id}/ajukan`)
+    const res = await axios.patch(`/rfc/${draf.id}/ajukan`)
+    successAjukanModal.value = {
+      show: true,
+      kodePelacakan: res.data?.kode_pelacakan || draf.kode_pelacakan || '-',
+    }
     router.reload({ preserveScroll: true })
   } catch (e) {
     alert(e.response?.data?.message ?? 'Gagal mengajukan draf.')

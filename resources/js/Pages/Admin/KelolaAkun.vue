@@ -290,213 +290,211 @@
             <!-- Form Body -->
             <form @submit.prevent="simpanFormAkun" class="space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-                <!-- Nama Lengkap -->
-                <div class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Nama Lengkap <span class="text-red-500">*</span>
-                  </label>
-                  <input
-                    v-model="formAkun.nama_lengkap"
-                    type="text"
-                    required
-                    placeholder="mis. Ahmad Fauzi, S.Kom"
-                    class="w-full text-xs border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
-                    :class="formErrors.nama_lengkap ? 'border-red-400 bg-red-50/20' : 'border-slate-200'"
-                  />
-                  <p v-if="formErrors.nama_lengkap" class="mt-1 text-[11px] text-red-600">{{ formErrors.nama_lengkap[0] }}</p>
-                </div>
-
-                <!-- Email -->
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Email Akun / Dinas <span class="text-red-500">*</span>
-                  </label>
-                  <input
-                    v-model="formAkun.email"
-                    type="email"
-                    required
-                    placeholder="nama@diskominfo.jabarprov.go.id"
-                    class="w-full text-xs border rounded-lg px-3 py-2.5 focus:outline-none transition-colors"
-                    :class="(formErrors.email || emailDomainError) ? 'border-red-400 bg-red-50/20 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 focus:ring-2 focus:ring-[#0757A8]/20'"
-                  />
-                  <div v-if="emailDomainError" class="mt-1 flex items-start gap-1 text-[10px] text-rose-600 font-medium leading-tight">
-                    <Icon icon="lucide:alert-circle" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-rose-500" />
-                    <span>{{ emailDomainError }}</span>
-                  </div>
-                  <div v-else-if="formAkun.email && isEmailValid" class="mt-1 flex items-center gap-1 text-[10px] text-emerald-600 font-medium leading-tight">
-                    <Icon icon="lucide:check-circle-2" class="w-3.5 h-3.5 flex-shrink-0 text-emerald-500" />
-                    <span>Email dinas resmi Pemerintah Provinsi Jawa Barat</span>
-                  </div>
-                  <p v-if="formErrors.email" class="mt-1 text-[11px] text-red-600">{{ formErrors.email[0] }}</p>
-                </div>
-
-                <!-- Peran -->
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Peran Pengguna <span class="text-red-500">*</span>
-                  </label>
-                  <select
-                    v-model="formAkun.peran_id"
-                    required
-                    :disabled="isEditing && formAkun.id === authUserId"
-                    class="w-full text-xs border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 bg-white transition-colors disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    :class="formErrors.peran_id ? 'border-red-400 bg-red-50/20' : 'border-slate-200'"
-                  >
-                    <option value="" disabled>-- Pilih Peran --</option>
-                    <option v-for="p in daftarPeran" :key="p.id" :value="p.id">
-                      {{ formatNamaPeran(p.nama_peran) }}
-                    </option>
-                  </select>
-                  <p v-if="formErrors.peran_id" class="mt-1 text-[11px] text-red-600">{{ formErrors.peran_id[0] }}</p>
-                </div>
-
-                <!-- OPD Asal -->
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Perangkat Daerah (OPD)
-                  </label>
-                  <select
-                    v-model="formAkun.opd_id"
-                    @change="onSelectOpd"
-                    class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 bg-white transition-colors"
-                  >
-                    <option value="">-- Tanpa OPD / Internal --</option>
-                    <option v-for="o in daftarOpd" :key="o.id" :value="o.id">
-                      {{ o.kode_opd }} - {{ o.nama_opd }}
-                    </option>
-                  </select>
-                  <p v-if="formErrors.opd_id" class="mt-1 text-[11px] text-red-600">{{ formErrors.opd_id[0] }}</p>
-                </div>
-
-                <!-- Unit Kerja / Bidang -->
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Unit Kerja / Bidang
-                  </label>
-                  <input
-                    v-model="formAkun.unit_kerja"
-                    type="text"
-                    placeholder="mis. Bidang Aplikasi Informatika"
-                    class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
-                  />
-                  <p v-if="formErrors.unit_kerja" class="mt-1 text-[11px] text-red-600">{{ formErrors.unit_kerja[0] }}</p>
-                </div>
-
-                <!-- NIP -->
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    NIP (Nomor Induk Pegawai)
-                  </label>
-                  <input
-                    v-model="formAkun.nip"
-                    type="text"
-                    placeholder="mis. 198904122014031002"
-                    class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
-                  />
-                  <p v-if="formErrors.nip" class="mt-1 text-[11px] text-red-600">{{ formErrors.nip[0] }}</p>
-                </div>
-
-                <!-- Nomor Kontak -->
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Nomor WhatsApp / Kontak
-                  </label>
-                  <input
-                    v-model="formAkun.nomor_kontak"
-                    type="tel"
-                    placeholder="mis. 08123456789"
-                    class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
-                  />
-                  <p v-if="formErrors.nomor_kontak" class="mt-1 text-[11px] text-red-600">{{ formErrors.nomor_kontak[0] }}</p>
-                </div>
-
-                <!-- Status Akun -->
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Status Aktivasi <span class="text-red-500">*</span>
-                  </label>
-                  <select
-                    v-model="formAkun.status_aktivasi"
-                    required
-                    :disabled="isEditing && formAkun.id === authUserId"
-                    class="w-full text-xs border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 bg-white transition-colors disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    :class="formErrors.status_aktivasi ? 'border-red-400 bg-red-50/20' : 'border-slate-200'"
-                  >
-                    <option value="aktif">Aktif (Dapat langsung masuk)</option>
-                    <option value="tertunda">Tertunda (Menunggu verifikasi)</option>
-                    <option value="nonaktif">Nonaktif (Akses ditangguhkan)</option>
-                  </select>
-                  <p v-if="formErrors.status_aktivasi" class="mt-1 text-[11px] text-red-600">{{ formErrors.status_aktivasi[0] }}</p>
-                </div>
-
-                <!-- Kata Sandi -->
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Kata Sandi
-                    <span v-if="!isEditing" class="text-red-500">*</span>
-                    <span v-else class="text-slate-400 text-[10px] font-normal">(Kosongkan jika tidak diubah)</span>
-                  </label>
-                  <div class="relative">
+                  <!-- Nama Lengkap -->
+                  <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Nama Lengkap <span class="text-red-500">*</span>
+                    </label>
                     <input
-                      v-model="formAkun.password"
-                      :type="showPassword ? 'text' : 'password'"
-                      :required="!isEditing"
-                      placeholder="Minimal 8 karakter unik"
-                      class="w-full text-xs border rounded-lg pl-3 pr-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
-                      :class="formErrors.password ? 'border-red-400 bg-red-50/20' : 'border-slate-200'"
+                      v-model="formAkun.nama_lengkap"
+                      type="text"
+                      required
+                      placeholder="mis. Ahmad Fauzi, S.Kom"
+                      class="w-full text-xs border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
+                      :class="formErrors.nama_lengkap ? 'border-red-400 bg-red-50/20' : 'border-slate-200'"
                     />
-                    <button
-                      type="button"
-                      @click="showPassword = !showPassword"
-                      class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    <p v-if="formErrors.nama_lengkap" class="mt-1 text-[11px] text-red-600">{{ formErrors.nama_lengkap[0] }}</p>
+                  </div>
+
+                  <!-- NIP -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      NIP (Nomor Induk Pegawai)
+                    </label>
+                    <input
+                      v-model="formAkun.nip"
+                      type="text"
+                      placeholder="mis. 198904122014031002"
+                      class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
+                    />
+                    <p v-if="formErrors.nip" class="mt-1 text-[11px] text-red-600">{{ formErrors.nip[0] }}</p>
+                  </div>
+
+                  <!-- Nomor Kontak -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Nomor WhatsApp / Kontak
+                    </label>
+                    <input
+                      v-model="formAkun.nomor_kontak"
+                      type="tel"
+                      placeholder="mis. 08123456789"
+                      class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
+                    />
+                    <p v-if="formErrors.nomor_kontak" class="mt-1 text-[11px] text-red-600">{{ formErrors.nomor_kontak[0] }}</p>
+                  </div>
+
+                  <!-- OPD Asal -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Perangkat Daerah (OPD)
+                    </label>
+                    <select
+                      v-model="formAkun.opd_id"
+                      @change="onSelectOpd"
+                      class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 bg-white transition-colors"
                     >
-                      <Icon :icon="showPassword ? 'lucide:eye-off' : 'lucide:eye'" class="w-4 h-4" />
-                    </button>
-                  </div>
-                  <p v-if="formErrors.password" class="mt-1 text-[11px] text-red-600">{{ formErrors.password[0] }}</p>
-                </div>
-
-                <!-- Indikator Keamanan Password (Live Strength & Checklist Syarat) -->
-                <div v-if="formAkun.password" class="md:col-span-2 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
-                  <div class="flex items-center justify-between text-[11px]">
-                    <span class="font-bold text-[#475569]">Kekuatan kata sandi:</span>
-                    <span :class="passwordStrength.colorClass" class="font-extrabold uppercase tracking-wide">
-                      {{ passwordStrength.label }}
-                    </span>
+                      <option value="">-- Tanpa OPD / Internal --</option>
+                      <option v-for="o in daftarOpd" :key="o.id" :value="o.id">
+                        {{ o.kode_opd }} - {{ o.nama_opd }}
+                      </option>
+                    </select>
+                    <p v-if="formErrors.opd_id" class="mt-1 text-[11px] text-red-600">{{ formErrors.opd_id[0] }}</p>
                   </div>
 
-                  <!-- Bar Progres Kekuatan -->
-                  <div class="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden flex gap-1">
-                    <div
-                      v-for="i in 4"
-                      :key="i"
-                      class="flex-1 h-full rounded-full transition-all duration-300"
-                      :class="i <= passwordStrength.score ? passwordStrength.barClass : 'bg-[#E2E8F0]'"
-                    ></div>
+                  <!-- Unit Kerja / Bidang -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Unit Kerja / Bidang
+                    </label>
+                    <input
+                      v-model="formAkun.unit_kerja"
+                      type="text"
+                      placeholder="mis. Bidang Aplikasi Informatika"
+                      class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
+                    />
+                    <p v-if="formErrors.unit_kerja" class="mt-1 text-[11px] text-red-600">{{ formErrors.unit_kerja[0] }}</p>
                   </div>
 
-                  <!-- Checklist 4 Kriteria Keamanan -->
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[10.5px]">
-                    <div class="flex items-center gap-1.5" :class="passwordRules.hasMinLength ? 'text-emerald-600 font-medium' : 'text-slate-400'">
-                      <Icon :icon="passwordRules.hasMinLength ? 'lucide:check-circle-2' : 'lucide:circle'" class="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Minimal 8 karakter</span>
+                  <!-- Peran -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Peran Pengguna <span class="text-red-500">*</span>
+                    </label>
+                    <select
+                      v-model="formAkun.peran_id"
+                      required
+                      :disabled="isEditing && formAkun.id === authUserId"
+                      class="w-full text-xs border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 bg-white transition-colors disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      :class="formErrors.peran_id ? 'border-red-400 bg-red-50/20' : 'border-slate-200'"
+                    >
+                      <option value="" disabled>-- Pilih Peran --</option>
+                      <option v-for="p in daftarPeran" :key="p.id" :value="p.id">
+                        {{ formatNamaPeran(p.nama_peran) }}
+                      </option>
+                    </select>
+                    <p v-if="formErrors.peran_id" class="mt-1 text-[11px] text-red-600">{{ formErrors.peran_id[0] }}</p>
+                  </div>
+
+                  <!-- Status Akun -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Status Aktivasi <span class="text-red-500">*</span>
+                    </label>
+                    <select
+                      v-model="formAkun.status_aktivasi"
+                      required
+                      :disabled="isEditing && formAkun.id === authUserId"
+                      class="w-full text-xs border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 bg-white transition-colors disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      :class="formErrors.status_aktivasi ? 'border-red-400 bg-red-50/20' : 'border-slate-200'"
+                    >
+                      <option value="aktif">Aktif (Dapat langsung masuk)</option>
+                      <option value="tertunda">Tertunda (Menunggu verifikasi)</option>
+                      <option value="nonaktif">Nonaktif (Akses ditangguhkan)</option>
+                    </select>
+                    <p v-if="formErrors.status_aktivasi" class="mt-1 text-[11px] text-red-600">{{ formErrors.status_aktivasi[0] }}</p>
+                  </div>
+
+                  <!-- Email -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Email Akun / Dinas <span class="text-red-500">*</span>
+                    </label>
+                    <input
+                      v-model="formAkun.email"
+                      type="email"
+                      required
+                      placeholder="nama@diskominfo.jabarprov.go.id"
+                      class="w-full text-xs border rounded-lg px-3 py-2.5 focus:outline-none transition-colors"
+                      :class="(formErrors.email || emailDomainError) ? 'border-red-400 bg-red-50/20 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 focus:ring-2 focus:ring-[#0757A8]/20'"
+                    />
+                    <div v-if="emailDomainError" class="mt-1 flex items-start gap-1 text-[10px] text-rose-600 font-medium leading-tight">
+                      <Icon icon="lucide:alert-circle" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-rose-500" />
+                      <span>{{ emailDomainError }}</span>
                     </div>
-                    <div class="flex items-center gap-1.5" :class="passwordRules.hasUpper ? 'text-emerald-600 font-medium' : 'text-slate-400'">
-                      <Icon :icon="passwordRules.hasUpper ? 'lucide:check-circle-2' : 'lucide:circle'" class="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Huruf kapital (A-Z)</span>
+                    <div v-else-if="formAkun.email && isEmailValid" class="mt-1 flex items-center gap-1 text-[10px] text-emerald-600 font-medium leading-tight">
+                      <Icon icon="lucide:check-circle-2" class="w-3.5 h-3.5 flex-shrink-0 text-emerald-500" />
+                      <span>Email dinas resmi Pemerintah Provinsi Jawa Barat</span>
                     </div>
-                    <div class="flex items-center gap-1.5" :class="passwordRules.hasNumber ? 'text-emerald-600 font-medium' : 'text-slate-400'">
-                      <Icon :icon="passwordRules.hasNumber ? 'lucide:check-circle-2' : 'lucide:circle'" class="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Angka (0-9)</span>
+                    <p v-if="formErrors.email" class="mt-1 text-[11px] text-red-600">{{ formErrors.email[0] }}</p>
+                  </div>
+
+                  <!-- Kata Sandi -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Kata Sandi
+                      <span v-if="!isEditing" class="text-red-500">*</span>
+                      <span v-else class="text-slate-400 text-[10px] font-normal">(Kosongkan jika tidak diubah)</span>
+                    </label>
+                    <div class="relative">
+                      <input
+                        v-model="formAkun.password"
+                        :type="showPassword ? 'text' : 'password'"
+                        :required="!isEditing"
+                        placeholder="Minimal 8 karakter unik"
+                        class="w-full text-xs border rounded-lg pl-3 pr-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0757A8]/20 transition-colors"
+                        :class="formErrors.password ? 'border-red-400 bg-red-50/20' : 'border-slate-200'"
+                      />
+                      <button
+                        type="button"
+                        @click="showPassword = !showPassword"
+                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        <Icon :icon="showPassword ? 'lucide:eye-off' : 'lucide:eye'" class="w-4 h-4" />
+                      </button>
                     </div>
-                    <div class="flex items-center gap-1.5" :class="passwordRules.hasSymbol ? 'text-emerald-600 font-medium' : 'text-slate-400'">
-                      <Icon :icon="passwordRules.hasSymbol ? 'lucide:check-circle-2' : 'lucide:circle'" class="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Simbol unik (@$!%*?&#)</span>
+                    <p v-if="formErrors.password" class="mt-1 text-[11px] text-red-600">{{ formErrors.password[0] }}</p>
+                  </div>
+
+                  <!-- Indikator Keamanan Password (Live Strength & Checklist Syarat) -->
+                  <div v-if="formAkun.password" class="md:col-span-2 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="font-bold text-[#475569]">Kekuatan kata sandi:</span>
+                      <span :class="passwordStrength.colorClass" class="font-extrabold uppercase tracking-wide">
+                        {{ passwordStrength.label }}
+                      </span>
+                    </div>
+
+                    <!-- Bar Progres Kekuatan -->
+                    <div class="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden flex gap-1">
+                      <div
+                        v-for="i in 4"
+                        :key="i"
+                        class="flex-1 h-full rounded-full transition-all duration-300"
+                        :class="i <= passwordStrength.score ? passwordStrength.barClass : 'bg-[#E2E8F0]'"
+                      ></div>
+                    </div>
+
+                    <!-- Checklist 4 Kriteria Keamanan -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[10.5px]">
+                      <div class="flex items-center gap-1.5" :class="passwordRules.hasMinLength ? 'text-emerald-600 font-medium' : 'text-slate-400'">
+                        <Icon :icon="passwordRules.hasMinLength ? 'lucide:check-circle-2' : 'lucide:circle'" class="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Minimal 8 karakter</span>
+                      </div>
+                      <div class="flex items-center gap-1.5" :class="passwordRules.hasUpper ? 'text-emerald-600 font-medium' : 'text-slate-400'">
+                        <Icon :icon="passwordRules.hasUpper ? 'lucide:check-circle-2' : 'lucide:circle'" class="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Huruf kapital (A-Z)</span>
+                      </div>
+                      <div class="flex items-center gap-1.5" :class="passwordRules.hasNumber ? 'text-emerald-600 font-medium' : 'text-slate-400'">
+                        <Icon :icon="passwordRules.hasNumber ? 'lucide:check-circle-2' : 'lucide:circle'" class="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Angka (0-9)</span>
+                      </div>
+                      <div class="flex items-center gap-1.5" :class="passwordRules.hasSymbol ? 'text-emerald-600 font-medium' : 'text-slate-400'">
+                        <Icon :icon="passwordRules.hasSymbol ? 'lucide:check-circle-2' : 'lucide:circle'" class="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Simbol unik (@$!%*?&#)</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-
               </div>
 
               <!-- Footer Modal -->

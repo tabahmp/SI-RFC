@@ -148,7 +148,7 @@
           <!-- NIP -->
           <div>
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">NIP Pemohon</div>
-            <div class="text-slate-900 font-semibold font-mono">{{ rfc.nip || '-' }}</div>
+            <div class="text-slate-900 font-semibold">{{ rfc.nip || '-' }}</div>
           </div>
 
           <!-- Nomor Kontak -->
@@ -158,9 +158,9 @@
           </div>
 
           <!-- Email Dinas -->
-          <div>
+          <div class="min-w-0">
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">Email Kedinasan</div>
-            <div class="text-slate-900 font-medium">{{ rfc.email_dinas || '-' }}</div>
+            <div class="text-slate-900 font-medium break-all">{{ rfc.email_dinas || '-' }}</div>
           </div>
 
           <!-- Tanggal Permohonan -->
@@ -188,9 +188,9 @@
           </div>
 
           <!-- Alamat Aplikasi -->
-          <div>
+          <div class="min-w-0">
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">Alamat URL Aplikasi</div>
-            <div class="text-slate-900 font-medium font-mono truncate">{{ rfc.alamat_aplikasi || '-' }}</div>
+            <div class="text-slate-900 font-medium break-all">{{ rfc.alamat_aplikasi || '-' }}</div>
           </div>
 
           <!-- Deskripsi Perubahan -->
@@ -212,7 +212,7 @@
           <!-- Rincian Perubahan -->
           <div class="md:col-span-2">
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">Rincian Perubahan yang Diajukan</div>
-            <div class="text-slate-800 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-100 whitespace-pre-wrap font-mono text-xs">
+            <div class="text-slate-800 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-100 whitespace-pre-wrap">
               {{ rfc.rincian_perubahan || '-' }}
             </div>
           </div>
@@ -327,9 +327,26 @@
                 class="max-h-14 max-w-[140px] object-contain"
               />
               <div v-else-if="rfc.persetujuan" class="text-center">
-                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0757a8] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                <span
+                  v-if="rfc.persetujuan.keputusan === 'ditolak' || rfc.status_terkini === 'ditolak_pimpinan'"
+                  class="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200"
+                >
+                  <Icon icon="lucide:x-circle" class="w-3.5 h-3.5" />
+                  <span>Ditolak Pimpinan</span>
+                </span>
+                <span
+                  v-else-if="rfc.persetujuan.keputusan === 'ditunda' || rfc.status_terkini === 'ditunda'"
+                  class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
+                >
+                  <Icon icon="lucide:clock" class="w-3.5 h-3.5" />
+                  <span>Ditunda Pimpinan</span>
+                </span>
+                <span
+                  v-else
+                  class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0757a8] bg-blue-50 px-2 py-0.5 rounded border border-blue-200"
+                >
                   <Icon icon="lucide:check-circle" class="w-3.5 h-3.5" />
-                  <span>Disahkan Pimpinan</span>
+                  <span>Disetujui Pimpinan</span>
                 </span>
               </div>
               <div v-else class="text-slate-400 text-xs italic flex items-center gap-1">
@@ -535,15 +552,30 @@ const persetujuanTanggal = computed(() => props.rfc.persetujuan?.diputuskan_pada
 const eksekusiTeknisi = computed(() => props.rfc.eksekusi?.teknisi ?? null)
 const eksekusiTanggal = computed(() => props.rfc.eksekusi?.dimulai_pada ?? null)
 
+const JENIS_LABEL_MAP = {
+  permintaan_baru: 'Permintaan Baru',
+  peningkatan_sistem: 'Peningkatan Sistem',
+  perbaikan_sistem: 'Perbaikan Sistem',
+}
+
 function formatJenisPerubahan(jenis) {
   if (!jenis) return '-'
-  if (Array.isArray(jenis)) return jenis.join(', ')
-  try {
-    const parsed = JSON.parse(jenis)
-    return Array.isArray(parsed) ? parsed.join(', ') : parsed
-  } catch {
-    return String(jenis)
+  let list = jenis
+  if (!Array.isArray(list)) {
+    try {
+      const parsed = JSON.parse(list)
+      list = Array.isArray(parsed) ? parsed : [parsed]
+    } catch {
+      list = [list]
+    }
   }
+  const formatted = list
+    .filter(Boolean)
+    .map(v => {
+      const key = String(v).trim()
+      return JENIS_LABEL_MAP[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+    })
+  return formatted.length ? formatted.join(', ') : '-'
 }
 
 function roleColor(role) {
