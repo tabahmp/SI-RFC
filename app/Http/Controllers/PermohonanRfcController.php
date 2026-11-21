@@ -1037,7 +1037,7 @@ class PermohonanRfcController extends Controller
         $rfc->update(['status_terkini' => 'sedang_dikerjakan']);
         $rfc->tambahHistory($user, $user->nama_lengkap ?: $user->name, 'teknisi', 'sedang_dikerjakan', 'Teknisi mulai mengerjakan RFC');
 
-        $this->kirimNotifikasiPerubahanStatus($rfc, 'sedang_dikerjakan');
+        $this->kirimNotifikasiPerubahanStatus($rfc, 'sedang_dikerjakan', $validated['catatan_eksekusi'] ?? null);
 
         return response()->json(['message' => 'Eksekusi RFC dimulai.']);
     }
@@ -1100,7 +1100,8 @@ class PermohonanRfcController extends Controller
         $rfc->update(['status_terkini' => 'selesai']);
         $rfc->tambahHistory($user, $user->nama_lengkap ?: $user->name, 'teknisi', 'selesai', "BAST diterbitkan: {$validated['nomor_dokumen']}", $validated['catatan']);
 
-        $this->kirimNotifikasiPerubahanStatus($rfc, 'selesai');
+        $catatanBast = "Nomor BAST: {$validated['nomor_dokumen']}" . (!empty($validated['catatan']) ? " — {$validated['catatan']}" : '');
+        $this->kirimNotifikasiPerubahanStatus($rfc, 'selesai', $catatanBast);
 
         return response()->json(['message' => 'BAST berhasil diunggah. RFC ditutup sebagai selesai.']);
     }
@@ -1716,15 +1717,19 @@ class PermohonanRfcController extends Controller
                         $service->kirimKePeran('teknisi', 'Tugas Baru Tersedia', "RFC {$rfc->kode_pelacakan} siap untuk dikerjakan.", $urlRelatif);
                         break;
                     case 'sedang_dikerjakan':
+                        $emailJudul = 'RFC Sedang Dikerjakan Teknisi';
+                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} telah mulai dikerjakan oleh tim teknisi Diskominfo Jawa Barat.";
+                        $emailAksiTeks = 'Pantau Progres RFC';
                         if ($pemohon) {
-                            $service->kirim($pemohon->id, 'RFC Sedang Dikerjakan', "RFC {$rfc->kode_pelacakan} sedang dalam proses pengerjaan oleh tim teknisi.", $urlRelatif);
+                            $service->kirim($pemohon->id, 'RFC Sedang Dikerjakan', $emailPesan . $catatanRingkas, $urlRelatif);
                         }
                         break;
                     case 'selesai':
                         $emailJudul = 'RFC Selesai & BAST Diterbitkan';
-                        $emailPesan = "Permohonan RFC {$rfc->kode_pelacakan} telah selesai dikerjakan dan dokumen BAST telah diterbitkan.";
+                        $emailPesan = "Permohonan Anda telah selesai. Permohonan RFC {$rfc->kode_pelacakan} telah berhasil dikerjakan oleh tim teknisi dan dokumen Berita Acara Serah Terima (BAST) telah diterbitkan.";
+                        $emailAksiTeks = 'Lihat & Unduh BAST';
                         if ($pemohon) {
-                            $service->kirim($pemohon->id, 'RFC Selesai', $emailPesan, $urlRelatif);
+                            $service->kirim($pemohon->id, 'RFC Selesai', $emailPesan . $catatanRingkas, $urlRelatif);
                         }
                         break;
                 }
