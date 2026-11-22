@@ -27,3 +27,13 @@ TESTING_REPORT.md
 QA_TEST_PLAN.md
 test_*.php
 routes_temp.json
+
+# Local documentation, diagrams & temporary files
+ClassDiagram.drawio
+DOKUMENTASI_LENGKAP_SI_RFC.md
+FR-015 Formulir Perubahan TI.docx
+PEMOHON_TESTING_REPORT.md
+SISTEM_INFORMASI_RFC (2).md
+orig_out.pdf
+resources/templates/FR-015.docx.bak_user_request
+sample_rfc_data.json
